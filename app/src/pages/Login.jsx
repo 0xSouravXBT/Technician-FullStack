@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { register, login } from '../api/auth'
 
 
 const Login = () => {
@@ -10,13 +12,56 @@ const Login = () => {
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
 
-  // Simple submit handler (no backend)
-  const onSubmitHandler = (event) => {
+  // message from server or validation
+  const [message, setMessage] = useState(null)
+  const [error, setError] = useState(null)
+
+  // backend availability
+  const [serverUp, setServerUp] = useState(true)
+
+  // perform simple ping on mount to detect whether API is reachable
+  React.useEffect(() => {
+    fetch('/api')         // hit the new health endpoint
+      .then(res => {
+        if (!res.ok) {
+          setServerUp(false);
+        }
+      })
+      .catch(() => {
+        setServerUp(false);
+      });
+  }, []);
+
+  // submit handler with backend integration
+  const navigate = useNavigate();
+
+  const onSubmitHandler = async (event) => {
     event.preventDefault()
-    if (state === 'Sign Up') {
-      alert(`Registered with:\nName: ${name}\nEmail: ${email}\nPassword: ${password}`)
-    } else {
-      alert(`Logged in with:\nEmail: ${email}\nPassword: ${password}`)
+    setMessage(null)
+    setError(null)
+
+    if (!serverUp) {
+      setError('Unable to contact backend server; make sure it is running.')
+      return;
+    }
+
+    try {
+      if (state === 'Sign Up') {
+        const data = await register({ name, email, password })
+        setMessage('Registration successful, you can now login.')
+        // optionally clear form or switch to login state
+        setState('Login')
+        setPassword('')
+      } else {
+        const data = await login({ email, password })
+        setMessage(`Welcome back, ${data.user.name || data.user.email}`)
+        // store user info locally if needed
+        localStorage.setItem('user', JSON.stringify(data.user))
+        // redirect to home page
+        navigate('/')
+      }
+    } catch (err) {
+      setError(err.message || 'Something went wrong')
     }
   }
 
@@ -34,6 +79,9 @@ const Login = () => {
         <p className="text-muted mb-4">
           Please {state === 'Sign Up' ? "create an account" : "login"} to continue
         </p>
+        {!serverUp && <div className="alert alert-warning">⚠️ Backend server unreachable; start the Node app on port 5000.</div>}
+        {message && <div className="alert alert-success">{message}</div>}
+        {error && <div className="alert alert-danger">{error}</div>}
 
         {/* Show name input only in Sign Up mode */}
         {state === 'Sign Up' && (

@@ -1,13 +1,37 @@
 import React from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import profile from '../assets/group_profiles.png'
 import Tech from '../assets/images2.jpeg'
-import { NavLink } from 'react-router-dom';
+
 const Header = () => {
+  const navigate = useNavigate();
+  const user = React.useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('user'));
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
+
   return (
     <>
       <div className="container-fluid text-white py-5" style={{ backgroundColor: "#003366" }}>
         <div className="row align-items-center">
           <div className="col-md-6 ps-md-5">
+            {user && (
+              <div className="mb-3 text-end">
+                Welcome, <strong>{user.name || user.email}</strong>!{' '}
+                <button className="btn btn-sm btn-outline-light" onClick={handleLogout}>
+                  Logout
+                </button>
+              </div>
+            )}
+
             <h1 className="fw-bold mb-4">
               Book Appointment With Trusted Technician
             </h1>
